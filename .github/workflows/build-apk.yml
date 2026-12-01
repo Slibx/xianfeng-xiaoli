@@ -1,36 +1,28 @@
 name: 构建安卓 APK
-
 on:
   push:
     branches: [ main, master ]
   workflow_dispatch:
-
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
-
       - name: 安装 Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
-
       - name: 生成安卓平台目录并改 App 名
-        working-directory: app-flutter
         run: |
           flutter create --org com.xianfeng --project-name xianfeng_xiaoli_calculator .
           sed -i 's/android:label="xianfeng_xiaoli_calculator"/android:label="先丰小李计算器"/' android/app/src/main/AndroidManifest.xml
-
       - name: 构建 release APK
-        working-directory: app-flutter
         run: flutter build apk --release
-
       - name: 上传 APK
         uses: actions/upload-artifact@v4
         with:
           name: xianfeng-xiaoli-release
-          path: app-flutter/build/app/outputs/flutter-apk/app-release.apk
+          path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 30
