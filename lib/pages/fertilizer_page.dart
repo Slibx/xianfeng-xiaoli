@@ -79,16 +79,17 @@ class _FertilizerPageState extends State<FertilizerPage> {
 
   /// 差额三行（缺=红 / 超=绿 / 正好=灰）
   Widget _gapRow(String label, double gap) {
+    final p = pal(context);
     final Color color;
     final String text;
     if (gap > 0.001) {
-      color = AppColors.red;
+      color = p.red;
       text = '还缺 ${fmtNum(gap)} 斤，需补';
     } else if (gap < -0.001) {
-      color = AppColors.greenDark;
+      color = p.greenDark;
       text = '多了 ${fmtNum(gap.abs())} 斤，不用补';
     } else {
-      color = AppColors.muted;
+      color = p.muted;
       text = '正好，不用补';
     }
     return ResultRow(label: label, value: text, valueColor: color);
@@ -233,11 +234,11 @@ class _FertilizerPageState extends State<FertilizerPage> {
                 onTap: () => setState(() => _hasTop = !_hasTop),
                 child: Row(
                   children: [
-                    const Text('已追肥（可选）',
-                        style: TextStyle(color: AppColors.ink, fontSize: 15, fontWeight: FontWeight.w600)),
+                    Text('已追肥（可选）',
+                        style: TextStyle(color: pal(context).ink, fontSize: 15, fontWeight: FontWeight.w600)),
                     const Spacer(),
                     Icon(_hasTop ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
-                        color: AppColors.muted),
+                        color: pal(context).muted),
                   ],
                 ),
               ),
