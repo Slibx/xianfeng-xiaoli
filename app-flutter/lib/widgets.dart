@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'theme.dart';
 
-/// 分段选择控件（浅灰底 + 白色选中块，选中绿字），与原型视觉一致
+/// 分段选择控件（浅灰底 + 选中块，选中绿字），深色自动适配
 class Segmented<T> extends StatelessWidget {
   const Segmented({
     super.key,
@@ -18,11 +18,13 @@ class Segmented<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = pal(context);
+    final selectedBg = Theme.of(context).colorScheme.surface;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: AppColors.line,
+        color: p.line,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
@@ -35,14 +37,14 @@ class Segmented<T> extends StatelessWidget {
                   duration: const Duration(milliseconds: 150),
                   padding: const EdgeInsets.symmetric(vertical: 9),
                   decoration: BoxDecoration(
-                    color: values[i] == value ? Colors.white : Colors.transparent,
+                    color: values[i] == value ? selectedBg : Colors.transparent,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
                     labels[i],
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: values[i] == value ? AppColors.green : AppColors.muted,
+                      color: values[i] == value ? AppColors.green : p.muted,
                       fontSize: 13,
                       fontWeight: values[i] == value ? FontWeight.w600 : FontWeight.w400,
                     ),
@@ -65,7 +67,7 @@ class FieldLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
         text,
-        style: const TextStyle(color: AppColors.muted, fontSize: 13, fontWeight: FontWeight.w500),
+        style: TextStyle(color: pal(context).muted, fontSize: 13, fontWeight: FontWeight.w500),
       );
 }
 
@@ -86,16 +88,17 @@ class ResultRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = pal(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
         children: [
-          Text(label, style: const TextStyle(color: AppColors.muted, fontSize: 14)),
+          Text(label, style: TextStyle(color: p.muted, fontSize: 14)),
           const Spacer(),
           Text(
             unit == null ? value : '$value $unit',
             style: TextStyle(
-              color: valueColor ?? AppColors.ink,
+              color: valueColor ?? p.ink,
               fontSize: 14,
               fontWeight: FontWeight.w600,
             ),

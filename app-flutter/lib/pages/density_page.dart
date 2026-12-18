@@ -174,7 +174,7 @@ class _DensityPageState extends State<DensityPage> {
               children: [
                 ResultRow(label: '每小亩（666.67㎡）', value: '${d.round()}', unit: '株'),
                 ResultRow(label: '每大亩（1000㎡）', value: '${(d * 1.5).round()}', unit: '株'),
-                ResultRow(label: '每晌（10000㎡）', value: '${(d * 15).round()}', unit: '株'),
+                ResultRow(label: '每公顷（10000㎡，=15小亩）', value: '${(d * 15).round()}', unit: '株'),
               ],
             ),
           ),
