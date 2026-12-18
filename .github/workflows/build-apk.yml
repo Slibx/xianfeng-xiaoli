@@ -13,40 +13,84 @@ jobs:
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
+
+      - name: 整理项目文件并体检
+        run: |
+          set -e
+          # 如果仓库根目录缺文件，就从 app-flutter/ 子目录补齐（网页上传可能传到了子目录）
+          if [ -d app-flutter ]; then
+            ( cd app-flutter && find lib assets -type f 2>/dev/null ) | while read -r f; do
+              if [ ! -f "$f" ]; then
+                mkdir -p "$(dirname "$f")"
+                cp "app-flutter/$f" "$f"
+                echo "补齐: $f"
+              fi
+            done
+            if [ -f app-flutter/pubspec.yaml ] && { [ ! -f pubspec.yaml ] || ! grep -q "contact_qr.png" pubspec.yaml; }; then
+              cp app-flutter/pubspec.yaml pubspec.yaml
+              echo "补齐: pubspec.yaml"
+            fi
+          fi
+          missing=0
+          for f in lib/main.dart lib/theme.dart lib/widgets.dart lib/settings.dart \
+                   lib/pages/density_page.dart lib/pages/fertilizer_page.dart \
+                   lib/pages/grain_page.dart lib/pages/npk_formula_page.dart \
+                   lib/pages/settings_page.dart \
+                   lib/calc/density_calculator.dart lib/calc/fertilizer_calculator.dart \
+                   lib/calc/grain_calculator.dart lib/calc/npk_formula_calculator.dart \
+                   lib/calc/purchase_cost_calculator.dart pubspec.yaml assets/contact_qr.png; do
+            if [ ! -f "$f" ]; then echo "❌ 缺少文件: $f"; missing=1; fi
+          done
+          [ "$missing" -eq 0 ] || exit 1
+          grep -q "contact_qr.png" pubspec.yaml || { echo "❌ pubspec.yaml 缺少 assets/contact_qr.png 声明"; exit 1; }
+          # 根目录若是旧版页面，用 app-flutter 里的新版覆盖
+          if ! grep -q "contact_qr.png" lib/pages/settings_page.dart && grep -q "contact_qr.png" app-flutter/lib/pages/settings_page.dart 2>/dev/null; then
+            cp app-flutter/lib/pages/settings_page.dart lib/pages/settings_page.dart
+            echo "更新: lib/pages/settings_page.dart（补二维码）"
+          fi
+          if ! grep -q "NpkFormulaPage" lib/main.dart && grep -q "NpkFormulaPage" app-flutter/lib/main.dart 2>/dev/null; then
+            cp app-flutter/lib/main.dart lib/main.dart
+            echo "更新: lib/main.dart（补化肥配比页）"
+          fi
+          echo "✅ 文件齐全"
+          ls -la lib lib/calc lib/pages assets
+
       - name: 安装 Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
+
       - name: 配置 Maven 国内镜像（绕开官方源限流）
         run: |
           mkdir -p ~/.gradle
           cat > ~/.gradle/init.gradle <<'EOF'
-          def mirrors = [
+          def mirrorUrls = [
+              'https://maven.aliyun.com/repository/gradle-plugin',
               'https://maven.aliyun.com/repository/google',
               'https://maven.aliyun.com/repository/public',
-              'https://maven.aliyun.com/repository/gradle-plugin',
           ]
-          def useMirrors = { repos ->
-              repos.clear()
-              mirrors.each { u -> repos.maven { url = u } }
-              repos.google()
-              repos.mavenCentral()
-              repos.gradlePluginPortal()
-          }
-          settingsEvaluated { settings ->
-              useMirrors(settings.pluginManagement.repositories)
-              useMirrors(settings.dependencyResolutionManagement.repositories)
+          gradle.beforeSettings { settings ->
+              mirrorUrls.each { u ->
+                  settings.pluginManagement.repositories.maven { url = u }
+                  settings.dependencyResolutionManagement.repositories.maven { url = u }
+              }
           }
           allprojects {
-              useMirrors(buildscript.repositories)
-              useMirrors(repositories)
+              buildscript.repositories {
+                  mirrorUrls.each { u -> maven { url = u } }
+              }
           }
           EOF
+
       - name: 生成安卓平台目录并改 App 名
         run: |
           flutter create --org com.xianfeng --project-name xianfeng_xiaoli_calculator .
           sed -i 's/android:label="xianfeng_xiaoli_calculator"/android:label="先丰小李计算器"/' android/app/src/main/AndroidManifest.xml
+
+      - name: 拉取依赖
+        run: flutter pub get
+
       - name: 构建 release APK
         run: |
           for i in 1 2 3; do
@@ -59,12 +103,14 @@ jobs:
             sleep 20
           done
           exit 1
+
       - name: 上传 APK
         uses: actions/upload-artifact@v4
         with:
           name: xianfeng-xiaoli-release
           path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 30
+
       - name: 发布到 Release（公开直链，不用登录）
         uses: softprops/action-gh-release@v2
         with:
