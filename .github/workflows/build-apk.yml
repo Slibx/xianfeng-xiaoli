@@ -3,6 +3,10 @@ on:
   push:
     branches: [ main, master ]
   workflow_dispatch:
+
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -26,3 +30,11 @@ jobs:
           name: xianfeng-xiaoli-release
           path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 30
+      - name: 发布到 Release（公开直链，不用登录）
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: 先丰小李计算器 v${{ github.run_number }}
+          files: build/app/outputs/flutter-apk/app-release.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
