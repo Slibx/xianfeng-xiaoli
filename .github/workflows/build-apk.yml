@@ -18,12 +18,47 @@ jobs:
         with:
           channel: stable
           cache: true
+      - name: 配置 Maven 国内镜像（绕开官方源限流）
+        run: |
+          mkdir -p ~/.gradle
+          cat > ~/.gradle/init.gradle <<'EOF'
+          def mirrors = [
+              'https://maven.aliyun.com/repository/google',
+              'https://maven.aliyun.com/repository/public',
+              'https://maven.aliyun.com/repository/gradle-plugin',
+          ]
+          def useMirrors = { repos ->
+              repos.clear()
+              mirrors.each { u -> repos.maven { url = u } }
+              repos.google()
+              repos.mavenCentral()
+              repos.gradlePluginPortal()
+          }
+          settingsEvaluated { settings ->
+              useMirrors(settings.pluginManagement.repositories)
+              useMirrors(settings.dependencyResolutionManagement.repositories)
+          }
+          allprojects {
+              useMirrors(buildscript.repositories)
+              useMirrors(repositories)
+          }
+          EOF
       - name: 生成安卓平台目录并改 App 名
         run: |
           flutter create --org com.xianfeng --project-name xianfeng_xiaoli_calculator .
           sed -i 's/android:label="xianfeng_xiaoli_calculator"/android:label="先丰小李计算器"/' android/app/src/main/AndroidManifest.xml
       - name: 构建 release APK
-        run: flutter build apk --release
+        run: |
+          for i in 1 2 3; do
+            echo "===== 第 $i 次构建尝试 ====="
+            if flutter build apk --release; then
+              echo "BUILD_OK"
+              exit 0
+            fi
+            echo "第 $i 次失败，20 秒后重试"
+            sleep 20
+          done
+          exit 1
       - name: 上传 APK
         uses: actions/upload-artifact@v4
         with:
